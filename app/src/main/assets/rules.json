@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-10",
+  "allowDomains": [
+    "gov.tw",
+    "bot.com.tw",
+    "landbank.com.tw",
+    "firstbank.com.tw",
+    "megabank.com.tw",
+    "hncb.com.tw",
+    "tcb-bank.com.tw",
+    "chb.com.tw",
+    "esunbank.com",
+    "esunbank.com.tw",
+    "cathaybk.com.tw",
+    "cathay-cube.com.tw",
+    "ctbcbank.com",
+    "fubon.com",
+    "taishinbank.com.tw",
+    "sinopac.com",
+    "cht.com.tw",
+    "taiwanmobile.com",
+    "fetnet.net",
+    "7-11.com.tw",
+    "family.com.tw",
+    "fetc.net.tw"
+  ],
+  "blockDomains": [
+    "einvoice-gov.tw",
+    "invoice-gov.tw",
+    "etaxnatgov.tw",
+    "etax-nat.com",
+    "7-11-eleven.shop",
+    "7-11-eleven.top",
+    "7-11-eservice.top",
+    "711postoffice.com",
+    "711postofficetw.com",
+    "etaxinvoicestw.shop"
+  ],
+  "riskyTlds": [
+    "shop", "top", "store", "cc", "site", "xyz", "asia", "icu", "cyou", "online",
+    "link", "beer", "website", "vip", "buzz", "space", "sbs", "monster", "cfd", "bond",
+    "click", "lol", "bar", "lat", "mom", "fit", "help", "pw", "xin", "win"
+  ],
+  "shortenerDomains": [
+    "bit.ly", "reurl.cc", "tinyurl.com", "lihi.cc", "lihi1.com", "lihi1.cc", "pse.is", "ppt.cc",
+    "is.gd", "t.ly", "cutt.ly", "rb.gy", "shorturl.at", "ow.ly", "s.id"
+  ],
+  "keywords": [
+    "退稅通知", "稅務退稅", "逾期未繳", "交通罰鍰", "逾期將", "移送強制執行", "資料將轉送執法機關",
+    "配送失敗", "無法投遞", "地址不完整", "請更新地址", "重新配送", "通行費逾期", "通行費欠費", "過期的通行費", "避免高額罰款",
+    "保證獲利", "穩賺不賠", "飆股", "老師帶單", "投資群組", "股票群組", "高報酬", "內線消息",
+    "帳戶凍結", "帳戶已凍結", "帳戶異常", "帳戶已停用", "重新驗證", "異常登入", "資安更新", "驗證您的帳戶", "停用您的帳戶",
+    "重複扣款", "解除付款", "升級VIP", "訂單已成立",
+    "換號碼", "加我新LINE", "急用", "先借我"
+  ]
+}
