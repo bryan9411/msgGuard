@@ -9,3 +9,5 @@ captures/
 *.keystore
 *.jks
 /.codegraph/
+/docs/
+/SPEC.md
