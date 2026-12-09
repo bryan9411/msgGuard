@@ -5,7 +5,7 @@ How to continue: take the first unchecked card whose deps are ticked; read only 
 
 ## Phase 0: Foundation + risk spikes
 - [x] T01 Shared contracts: models + RuleSet JSON parsing (dep: —) ⚠deps kotlinx-serialization
-- [ ] T02 (S) Emulator + NotificationListener captures SMS/fake notifications (dep: T01)
+- [x] T02 (S) Emulator + NotificationListener captures SMS/fake notifications (dep: T01)
 - [ ] T03 (S) OpenAI verdict: JSON output, latency, tokens per call (dep: T01) ⚠deps OkHttp, needs owner's key
 - [ ] T04 (S) 165 / data.gov.tw scam URL dataset is stably downloadable (dep: —)
 

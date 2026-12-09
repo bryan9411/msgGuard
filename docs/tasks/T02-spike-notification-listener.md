@@ -15,4 +15,10 @@ Assumption: a sideloaded app's NotificationListenerService on an emulator receiv
 - Findings record: SMS app package name, which extras carry the text, whether Android 13+ "restricted settings" blocks enabling listener for a sideloaded APK
 
 ## Findings
--
+- Assumption holds: sideloaded listener on android-36 google_apis arm64 emulator gets readable SMS text; enable + feed entirely via adb (`cmd notification allow_listener`, `adb emu sms send`). `scripts/emulator.sh` does setup/boot/install
+- SMS app package: `com.google.android.apps.messaging` (Google Messages, default SMS role holder); notification channel `bugle_default_channel`, category `msg`, tag `...:incoming_message:<n>`
+- Extras: template `MessagingStyle`; `android.title` = sender number, `android.text` = latest message, `android.messages` = whole conversation history (Parcelable[] of Bundles, key `text`). Extractor therefore takes only the LAST MessagingStyle message, else bigText, else text
+- Messages posts each SMS notification twice (update) and also posts "Messages is doing work in the background" / "restoring backed up..." status notifications -> T08 must dedupe by hash and skip non-`msg` / ongoing notifications
+- Latency: listener logs within ~10 ms of the notification being posted, but end-to-end `adb emu sms send` -> log was 1.6–8.6 s (5 runs; 3.8 s typical). The delay is emulator telephony (~5.5 s to dispatch to Messages, phone process restarted twice) + Messages (~3 s); not our code. "Within 3s" is not reliably met on the emulator; recheck on a real phone in T08
+- Restricted settings: not triggered here because `adb install` gives `packageSource=1` (OTHER). Android 13+ applies it only to apps installed from a downloaded/local file (browser, file manager) -> family sideload WILL hit it; T09 must show the "App info -> ⋮ -> Allow restricted settings" hint before the notification-access step
+- Host setup gotcha: Homebrew `avdmanager` ignores ANDROID_HOME and cannot see SDK images; script installs and prefers `$SDK/cmdline-tools/latest`

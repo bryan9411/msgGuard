@@ -14,6 +14,7 @@ End-to-end rules-only protection: a scam message in an allowlisted app produces 
 
 ## Done when
 - SeenCacheTest passes; on emulator (screencap saved): scam SMS -> 1 warning within 3s; fake LINE + fake Gmail scam -> warning; normal message -> none; same scam twice -> 1 warning
+- 3s is measured from the SMS app posting its notification (emulator telephony adds 1.6–8.6 s before that, see T02 Findings); also check end-to-end latency once on a real phone
 
 ## Findings
 -
