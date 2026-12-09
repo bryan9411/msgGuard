@@ -15,4 +15,7 @@ Define the types every later card shares, and parse/validate rules JSON so bundl
 - `./gradlew lint compileDebugKotlin` pass
 
 ## Findings
--
+- kotlinx-serialization plugin 2.5.0 (matches Kotlin) + json runtime 1.13.0; chose it over android `org.json`, which is stubbed in JVM unit tests
+- `RuleSet.version` is `Int` and required; all list fields default to empty, `updatedAt` defaults to ""
+- `parse` returns null on `SerializationException` / `IllegalArgumentException` (malformed JSON, missing or wrong-typed version)
+- `AlertRecord.domain` is nullable (alert may have no URL)

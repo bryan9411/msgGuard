@@ -1,0 +1,37 @@
+package com.msgguard.model
+
+/** A notification captured from an allowlisted app. Kept in memory only; never persisted. */
+data class IncomingMessage(
+    val sourcePackage: String,
+    val title: String,
+    val text: String,
+    val urls: List<String>,
+    val postedAt: Long,
+    val hash: String,
+)
+
+data class PrefilterResult(
+    val flagged: Boolean,
+    val matchedRules: List<String>,
+)
+
+enum class VerdictLevel { SCAM, SUSPICIOUS, SAFE }
+
+enum class VerdictSource { RULE, AI }
+
+data class Verdict(
+    val level: VerdictLevel,
+    /** Short reason in Traditional Chinese. */
+    val reason: String,
+    val source: VerdictSource,
+)
+
+/** Stored on device for today only. Never contains message text. */
+data class AlertRecord(
+    val id: Long,
+    val sourceApp: String,
+    val time: Long,
+    val level: VerdictLevel,
+    val reason: String,
+    val domain: String?,
+)
