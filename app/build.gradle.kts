@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -16,10 +18,27 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        val localProps = Properties().apply {
+            val f = rootProject.file("local.properties")
+            if (f.exists()) f.inputStream().use { load(it) }
+        }
+        val openAiKey = localProps.getProperty("OPENAI_API_KEY", "")
+        buildConfigField("String", "OPENAI_API_KEY", "\"$openAiKey\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        unitTests.all {
+            // Live OpenAI test runs only with -PliveAi; optional -PaiModel=<id> to compare models.
+            it.systemProperty("liveAi", project.hasProperty("liveAi").toString())
+            project.findProperty("aiModel")?.let { m -> it.systemProperty("aiModel", m.toString()) }
+            it.testLogging { showStandardStreams = true }
+        }
     }
 
     lint {
@@ -34,6 +53,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
     testImplementation("junit:junit:4.13.2")
 }
