@@ -19,6 +19,7 @@ import com.msgguard.R
 /**
  * Translucent round bubble drawn over all apps. Drag to move, release snaps to the nearest
  * side edge, fades after [BubbleMath.IDLE_DELAY_MS] idle, green when protecting, grey when not.
+ * A red badge in the top-right corner shows today's warning count ([alertCount]), hidden at 0.
  */
 @SuppressLint("ViewConstructor")
 class BubbleView(
@@ -44,6 +45,14 @@ class BubbleView(
         textSize = sizePx * 0.42f
     }
 
+    private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RED }
+    private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+        textSize = sizePx * 0.22f
+    }
+
     private val params = WindowManager.LayoutParams(
         sizePx,
         sizePx,
@@ -63,9 +72,15 @@ class BubbleView(
     var protecting: Boolean = false
         set(value) {
             field = value
-            contentDescription = context.getString(
-                if (value) R.string.bubble_desc_on else R.string.bubble_desc_off,
-            )
+            updateDescription()
+            invalidate()
+        }
+
+    var alertCount: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            updateDescription()
             invalidate()
         }
 
@@ -104,6 +119,28 @@ class BubbleView(
         canvas.drawCircle(r, r, r - ringPaint.strokeWidth, ringPaint)
         val baseline = r - (textPaint.descent() + textPaint.ascent()) / 2
         canvas.drawText("防", r, baseline, textPaint)
+        drawBadge(canvas)
+    }
+
+    private fun drawBadge(canvas: Canvas) {
+        val text = BubbleMath.badgeText(alertCount) ?: return
+        // Top-right corner sits outside the circle, so the badge stays inside the view bounds.
+        val br = sizePx * 0.2f
+        val cx = sizePx - br
+        val cy = br
+        canvas.drawCircle(cx, cy, br, badgePaint)
+        canvas.drawCircle(cx, cy, br - ringPaint.strokeWidth / 2, ringPaint)
+        val baseline = cy - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2
+        canvas.drawText(text, cx, baseline, badgeTextPaint)
+    }
+
+    private fun updateDescription() {
+        val status = context.getString(if (protecting) R.string.bubble_desc_on else R.string.bubble_desc_off)
+        contentDescription = if (alertCount > 0) {
+            status + "，" + context.getString(R.string.bubble_desc_count, alertCount)
+        } else {
+            status
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -181,5 +218,6 @@ class BubbleView(
     private companion object {
         val GREEN = Color.rgb(0x2E, 0x7D, 0x32)
         val GREY = Color.rgb(0x9E, 0x9E, 0x9E)
+        val RED = Color.rgb(0xD3, 0x2F, 0x2F)
     }
 }

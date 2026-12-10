@@ -21,4 +21,11 @@ object BubbleMath {
 
     /** A touch that moved no more than [slop] pixels counts as a tap, not a drag. */
     fun isTap(dx: Float, dy: Float, slop: Float): Boolean = dx * dx + dy * dy <= slop * slop
+
+    /** Text of the red alert-count badge; null hides it. */
+    fun badgeText(count: Int): String? = when {
+        count <= 0 -> null
+        count > 9 -> "9+"
+        else -> count.toString()
+    }
 }

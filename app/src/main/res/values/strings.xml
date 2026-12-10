@@ -7,7 +7,6 @@
     <string name="setup_step_label">第 %1$d 步：%2$s</string>
     <string name="setup_go">前往設定</string>
     <string name="setup_done">已完成</string>
-    <string name="setup_all_done">✅ 設定都完成了，防詐小幫手正在保護您。</string>
 
     <string name="setup_restricted_hint">第 1 步和第 3 步可能會跳出「拒絕存取」的訊息，開關按不下去。這時請：\n① 按「關閉」，回到這裡\n② 按下面的「開啟應用程式資訊」\n③ 按右上角「⋮」，選「允許受限制的設定」\n④ 回到這裡，重做那一步</string>
     <string name="setup_open_app_info">開啟應用程式資訊</string>
@@ -28,4 +27,16 @@
     <string name="protection_off_text">請點這裡重新設定</string>
     <string name="bubble_desc_on">防詐小幫手保護中，點一下開啟</string>
     <string name="bubble_desc_off">防護已暫停，點一下開啟設定</string>
+    <string name="home_protecting">✅ 保護中</string>
+    <string name="home_protecting_desc">收到可疑簡訊會馬上提醒您。</string>
+    <string name="home_missing">⚠️ 還沒設定完成</string>
+    <string name="home_missing_desc">還缺：%1$s</string>
+    <string name="home_today_title">今天的警示（%1$d 則）</string>
+    <string name="home_today_empty">今天還沒有發現可疑訊息。</string>
+    <string name="home_today_cleared">警示只保留今天，明天會自動清除。</string>
+    <string name="home_level_scam">詐騙</string>
+    <string name="home_level_suspicious">可疑</string>
+    <string name="home_level_safe">安全</string>
+    <string name="home_domain">網址：%1$s</string>
+    <string name="bubble_desc_count">今天有 %1$d 則警示</string>
 </resources>

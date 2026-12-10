@@ -39,4 +39,12 @@ class BubbleMathTest {
         assertTrue(BubbleMath.isTap(3f, 4f, slop = 5f))
         assertFalse(BubbleMath.isTap(6f, 0f, slop = 5f))
     }
+
+    @Test
+    fun badgeHiddenAtZeroAndCappedAboveNine() {
+        assertEquals(null, BubbleMath.badgeText(0))
+        assertEquals("1", BubbleMath.badgeText(1))
+        assertEquals("9", BubbleMath.badgeText(9))
+        assertEquals("9+", BubbleMath.badgeText(10))
+    }
 }

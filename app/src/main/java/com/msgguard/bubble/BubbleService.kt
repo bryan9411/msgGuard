@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.database.ContentObserver
@@ -18,11 +20,18 @@ import android.provider.Settings
 import android.util.Log
 import com.msgguard.MainActivity
 import com.msgguard.R
+import com.msgguard.listener.MessageHandler
 import com.msgguard.ui.PermissionStatus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Foreground service that keeps the bubble on screen and the "protection on" notification posted.
- * Watches the notification-listener setting so the bubble turns grey as soon as access is revoked.
+ * Watches the notification-listener setting so the bubble turns grey as soon as access is revoked,
+ * and today's alerts so the badge count follows new warnings and resets on a new day.
  */
 class BubbleService : Service() {
     private var bubble: BubbleView? = null
@@ -30,6 +39,15 @@ class BubbleService : Service() {
 
     private val listenerObserver = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean) = refreshStatus()
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    // DATE_CHANGED fires at midnight; TIME_SET/TIMEZONE_CHANGED when the user changes the clock.
+    private val dayReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            MessageHandler.alertStore(context).today()
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -40,6 +58,14 @@ class BubbleService : Service() {
         goForeground(PermissionStatus.read(this).listenerEnabled)
         contentResolver.registerContentObserver(
             Settings.Secure.getUriFor(ENABLED_LISTENERS), false, listenerObserver,
+        )
+        registerReceiver(
+            dayReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            },
         )
     }
 
@@ -61,6 +87,8 @@ class BubbleService : Service() {
 
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(listenerObserver)
+        unregisterReceiver(dayReceiver)
+        scope.cancel()
         bubble?.detach()
         bubble = null
         super.onDestroy()
@@ -80,6 +108,9 @@ class BubbleService : Service() {
             prefs.getInt(KEY_Y, (metrics.heightPixels * 0.35f).toInt()),
         )
         bubble = view
+        val store = MessageHandler.alertStore(this)
+        store.today()
+        scope.launch { store.alerts.collect { view.alertCount = it.size } }
     }
 
     private fun refreshStatus() {
