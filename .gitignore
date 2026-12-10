@@ -11,3 +11,4 @@ captures/
 /.codegraph/
 /docs/
 /SPEC.md
+keystore.properties
