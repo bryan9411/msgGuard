@@ -5,5 +5,9 @@
         <receiver
             android:name=".debug.DebugFakeNotificationReceiver"
             android:exported="true" />
+        <!-- Debug builds only: exported so adb can force a rules.json download. -->
+        <receiver
+            android:name=".debug.DebugRuleUpdateReceiver"
+            android:exported="true" />
     </application>
 </manifest>

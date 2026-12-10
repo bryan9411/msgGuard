@@ -17,6 +17,7 @@ import com.msgguard.listener.MessageHandler
 import com.msgguard.ui.HomeScreen
 import com.msgguard.ui.PermissionStatus
 import com.msgguard.ui.SetupScreen
+import com.msgguard.update.RuleUpdateWorker
 
 class MainActivity : ComponentActivity() {
     private var status by mutableStateOf<PermissionStatus?>(null)
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val alertStore = MessageHandler.alertStore(this)
+        RuleUpdateWorker.schedule(this)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {

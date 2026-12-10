@@ -17,6 +17,7 @@ import com.msgguard.pipeline.Notifier
 import com.msgguard.pipeline.ScanPipeline
 import com.msgguard.rules.UrlExtractor
 import com.msgguard.rules.prefilter
+import com.msgguard.update.RuleRepository
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,9 +33,6 @@ object MessageHandler {
     private const val RULES_ASSET = "rules.json"
 
     private val seen = SeenCache(200)
-
-    @Volatile
-    private var rules: RuleSet? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -118,18 +116,28 @@ object MessageHandler {
         }
     }
 
-    private fun loadRules(context: Context): RuleSet? {
-        rules?.let { return it }
-        val loaded = try {
-            context.assets.open(RULES_ASSET).bufferedReader().use { RuleSet.parse(it.readText()) }
+    @Volatile
+    private var ruleRepository: RuleRepository? = null
+
+    /** Process-wide rules (bundled asset or newer daily download); shared with the update worker. */
+    fun ruleRepository(context: Context): RuleRepository =
+        ruleRepository ?: synchronized(this) {
+            ruleRepository ?: run {
+                val app = context.applicationContext
+                RuleRepository(java.io.File(app.filesDir, RuleRepository.FILE_NAME)) { readBundledRules(app) }
+            }.also { ruleRepository = it }
+        }
+
+    private fun loadRules(context: Context): RuleSet? =
+        ruleRepository(context).current().also { if (it == null) Log.e(TAG, "no usable rules (bundled invalid)") }
+
+    private fun readBundledRules(context: Context): String? =
+        try {
+            context.assets.open(RULES_ASSET).bufferedReader().use { it.readText() }
         } catch (e: java.io.IOException) {
             Log.e(TAG, "cannot read bundled rules", e)
             null
         }
-        if (loaded == null) Log.e(TAG, "bundled rules invalid")
-        rules = loaded
-        return loaded
-    }
 
     /** Release builds never log message text. */
     private fun log(context: Context, message: IncomingMessage, matched: List<String>) {

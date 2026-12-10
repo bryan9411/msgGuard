@@ -4,12 +4,15 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import com.msgguard.update.RuleUpdateWorker
 
 /** Feeds posted notifications from allowlisted apps into [MessageHandler], which runs the scan pipeline on a background coroutine. */
 class MessageListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         Log.i(TAG, "listener connected")
+        // Also scheduled here so updates run after a reboot even if the app is never opened.
+        RuleUpdateWorker.schedule(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
