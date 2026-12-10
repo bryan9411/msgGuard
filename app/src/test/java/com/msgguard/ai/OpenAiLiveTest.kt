@@ -1,10 +1,15 @@
 package com.msgguard.ai
 
 import com.msgguard.BuildConfig
+import com.msgguard.model.IncomingMessage
+import com.msgguard.model.RuleSet
 import com.msgguard.model.VerdictLevel
+import com.msgguard.rules.UrlExtractor
+import com.msgguard.rules.prefilter
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Hits the real OpenAI API. Runs only with:
@@ -20,6 +25,7 @@ class OpenAiLiveTest {
         val model = System.getProperty("aiModel") ?: OpenAiClient.DEFAULT_MODEL
         val client = OpenAiClient(BuildConfig.OPENAI_API_KEY, model)
 
+        val rules = RuleSet.parse(File("src/main/assets/rules.json").readText())!!
         val samples = LIVE_AI_SAMPLES
         var correct = 0
         val misses = mutableListOf<String>()
@@ -27,7 +33,9 @@ class OpenAiLiveTest {
         var totalIn = 0
         var totalOut = 0
         for (s in samples) {
-            val r = client.judge(s.text)
+            // Same input the app sends: PromptBuilder over the prefilter result.
+            val msg = IncomingMessage("live", "", s.text, UrlExtractor.extract(s.text), 0L, "")
+            val r = client.judgeInput(PromptBuilder.build(msg, prefilter(msg, rules)))
             val predictedScam = r.verdict?.level?.let { it != VerdictLevel.SAFE }
             if (predictedScam == s.isScam) correct++ else misses += "expectScam=${s.isScam} got=${r.verdict} :: ${s.text}"
             maxLatency = maxOf(maxLatency, r.latencyMs)
