@@ -13,6 +13,8 @@ data class IncomingMessage(
 data class PrefilterResult(
     val flagged: Boolean,
     val matchedRules: List<String>,
+    /** Message has URLs and every one is under an allowDomain (T12 skips AI in that case). */
+    val allUrlsAllowlisted: Boolean = false,
 )
 
 enum class VerdictLevel { SCAM, SUSPICIOUS, SAFE }
