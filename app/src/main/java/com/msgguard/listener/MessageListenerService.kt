@@ -5,7 +5,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 
-/** Feeds posted notifications from allowlisted apps into [MessageHandler]. */
+/** Feeds posted notifications from allowlisted apps into [MessageHandler], which runs the scan pipeline on a background coroutine. */
 class MessageListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {

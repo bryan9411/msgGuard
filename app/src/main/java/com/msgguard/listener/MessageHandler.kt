@@ -2,18 +2,29 @@ package com.msgguard.listener
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.SystemClock
 import android.util.Log
+import com.msgguard.BuildConfig
+import com.msgguard.ai.AiClient
+import com.msgguard.ai.OpenAiClient
 import com.msgguard.model.IncomingMessage
+import com.msgguard.model.PrefilterResult
 import com.msgguard.model.RuleSet
+import com.msgguard.model.Verdict
 import com.msgguard.notify.WarningNotifier
-import com.msgguard.rules.RuleReason
+import com.msgguard.pipeline.Notifier
+import com.msgguard.pipeline.ScanPipeline
 import com.msgguard.rules.UrlExtractor
 import com.msgguard.rules.prefilter
 import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Shared path for real notifications and the debug fake-notification hook:
- * allowlist -> dedupe -> prefilter -> warning notification.
+ * allowlist -> dedupe -> (background) prefilter -> [ScanPipeline] (AI, warning notification).
  */
 object MessageHandler {
     private const val TAG = "MsgGuard"
@@ -23,6 +34,11 @@ object MessageHandler {
 
     @Volatile
     private var rules: RuleSet? = null
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var pipeline: ScanPipeline? = null
 
     fun handle(context: Context, sourcePackage: String, title: String, text: String, postedAt: Long) {
         if (sourcePackage == context.packageName) return
@@ -39,18 +55,52 @@ object MessageHandler {
         )
         if (!seen.markSeen(message.hash)) return
 
-        val ruleSet = loadRules(context) ?: return
-        val result = prefilter(message, ruleSet)
-        log(context, message, result.matchedRules)
-        if (!result.flagged) return
+        val appContext = context.applicationContext
+        scope.launch {
+            val ruleSet = loadRules(appContext) ?: return@launch
+            val result = prefilter(message, ruleSet)
+            log(appContext, message, result.matchedRules)
+            val shown = pipeline(appContext).process(message, result)
+            if (shown != null) Log.i(TAG, "warning shown level=${shown.level} source=${shown.source}")
+        }
+    }
 
-        val shown = WarningNotifier.notify(
-            context = context,
-            id = message.hash.hashCode(),
-            sourceApp = AppAllowlist.displayName(sourcePackage),
-            reason = RuleReason.summarize(result.matchedRules),
-        )
-        if (!shown) Log.w(TAG, "warning not shown: notification permission missing")
+    private fun pipeline(context: Context): ScanPipeline =
+        pipeline ?: ScanPipeline(LoggingAiClient(aiClient()), AndroidNotifier(context)).also { pipeline = it }
+
+    private fun aiClient(): AiClient {
+        val key = BuildConfig.OPENAI_API_KEY
+        if (key.isBlank()) {
+            Log.w(TAG, "OPENAI_API_KEY missing: using rule verdicts only")
+            return object : AiClient {
+                override suspend fun judge(msg: IncomingMessage, prefilter: PrefilterResult): Verdict? = null
+            }
+        }
+        return OpenAiClient(apiKey = key)
+    }
+
+    /** Logs every AI call (never the message text) so "normal SMS -> 0 AI calls" can be checked in logcat. */
+    private class LoggingAiClient(private val delegate: AiClient) : AiClient {
+        override suspend fun judge(msg: IncomingMessage, prefilter: PrefilterResult): Verdict? {
+            val start = SystemClock.elapsedRealtime()
+            Log.i(TAG, "ai call start")
+            val verdict = delegate.judge(msg, prefilter)
+            Log.i(TAG, "ai call done ms=${SystemClock.elapsedRealtime() - start} level=${verdict?.level ?: "null(fallback)"}")
+            return verdict
+        }
+    }
+
+    private class AndroidNotifier(private val context: Context) : Notifier {
+        override fun show(msg: IncomingMessage, verdict: Verdict): Boolean {
+            val shown = WarningNotifier.notify(
+                context = context,
+                id = msg.hash.hashCode(),
+                sourceApp = AppAllowlist.displayName(msg.sourcePackage),
+                reason = verdict.reason,
+            )
+            if (!shown) Log.w(TAG, "warning not shown: notification permission missing")
+            return shown
+        }
     }
 
     private fun loadRules(context: Context): RuleSet? {
