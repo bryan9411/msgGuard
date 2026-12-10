@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.msgguard.bubble.BubbleService
 import com.msgguard.ui.PermissionStatus
 import com.msgguard.ui.SetupScreen
 
@@ -53,5 +54,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshStatus() {
         status = PermissionStatus.read(this)
+        // Bubble appears once overlay is allowed; also refreshes its color after setting changes.
+        BubbleService.start(this)
     }
 }

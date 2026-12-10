@@ -20,4 +20,12 @@
     <string name="setup_step_overlay_desc">讓防護小圓球可以浮在畫面上，隨時看到保護狀態。請在清單中找到「防詐小幫手」，點進去把開關打開。</string>
     <string name="setup_step_battery_title">不要限制電池用量</string>
     <string name="setup_step_battery_desc">避免手機省電時把防詐小幫手關掉。請按「允許」。</string>
+
+    <string name="protection_channel_name">保護狀態</string>
+    <string name="protection_on_title">防詐小幫手保護中</string>
+    <string name="protection_on_text">收到可疑簡訊會馬上提醒您</string>
+    <string name="protection_off_title">防護已暫停</string>
+    <string name="protection_off_text">請點這裡重新設定</string>
+    <string name="bubble_desc_on">防詐小幫手保護中，點一下開啟</string>
+    <string name="bubble_desc_off">防護已暫停，點一下開啟設定</string>
 </resources>
