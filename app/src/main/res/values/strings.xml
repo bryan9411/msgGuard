@@ -9,7 +9,7 @@
     <string name="setup_done">已完成</string>
     <string name="setup_all_done">✅ 設定都完成了，防詐小幫手正在保護您。</string>
 
-    <string name="setup_restricted_hint">如果第 1 步的開關是灰色、按不下去：請先按下面的按鈕，進入「應用程式資訊」，按右上角「⋮」，選「允許受限制的設定」，再回來做第 1 步。</string>
+    <string name="setup_restricted_hint">第 1 步和第 3 步可能會跳出「拒絕存取」的訊息，開關按不下去。這時請：\n① 按「關閉」，回到這裡\n② 按下面的「開啟應用程式資訊」\n③ 按右上角「⋮」，選「允許受限制的設定」\n④ 回到這裡，重做那一步</string>
     <string name="setup_open_app_info">開啟應用程式資訊</string>
 
     <string name="setup_step_listener_title">允許讀取通知</string>

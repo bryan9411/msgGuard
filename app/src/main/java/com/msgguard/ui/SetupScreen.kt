@@ -68,9 +68,11 @@ fun SetupScreen(status: PermissionStatus, onChanged: () -> Unit) {
         )
         Text(text = stringResource(R.string.setup_intro), fontSize = BodySize)
 
-        // Sideloaded APKs on Android 13+ get "restricted settings" (T02 Findings): the
-        // notification-access toggle is greyed out until the user allows it in App info.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !status.listenerEnabled) {
+        // Sideloaded APKs on Android 13+ get "restricted settings" (T02 Findings): notification
+        // access (and overlay on Android 16) is denied until the user allows it in App info.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            (!status.listenerEnabled || !status.overlayAllowed)
+        ) {
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
