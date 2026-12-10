@@ -1,0 +1,42 @@
+name: Sync 165 blocklist
+
+on:
+  schedule:
+    - cron: "17 19 * * *" # 03:17 Asia/Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-165
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests
+        run: python3 -m unittest scripts/test_sync165.py
+
+      - name: Sync
+        run: python3 scripts/sync165.py
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- rules/blocklist-165.json && ! git ls-files --others --exclude-standard -- rules/blocklist-165.json | grep -q .; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rules/blocklist-165.json
+          git commit -m "chore: 同步 165 詐騙網域清單"
+          git push
