@@ -12,3 +12,4 @@ captures/
 /docs/
 /SPEC.md
 keystore.properties
+__pycache__/
