@@ -19,47 +19,73 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** Downloads the published rules.json once a day; [RuleRepository] decides whether to use it. */
+/** Downloads the published rules.json and blocklist-165.json once a day; [RuleRepository] decides whether to use them. */
 class RuleUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val repo = MessageHandler.ruleRepository(applicationContext)
+        var retry = false
+
         val before = repo.current()?.version
         try {
-            val text = http.newCall(Request.Builder().url(RULES_URL).build()).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    Log.w(TAG, "rules download http ${resp.code}; keeping v$before")
-                    return@withContext Result.success()
-                }
-                val source = resp.body.source()
-                source.request(MAX_BYTES + 1)
-                if (source.buffer.size > MAX_BYTES) {
-                    Log.w(TAG, "rules download too large; keeping v$before")
-                    return@withContext Result.success()
-                }
-                source.buffer.readUtf8()
+            val text = download(RULES_URL, MAX_RULES_BYTES, "rules")
+            when {
+                text == null -> Log.i(TAG, "keeping rules v$before")
+                repo.offer(text) != null -> Log.i(TAG, "rules updated v$before -> v${repo.current()?.version}")
+                else -> Log.i(TAG, "rules download not newer or invalid; keeping v$before")
             }
-            val accepted = repo.offer(text)
-            if (accepted != null) {
-                Log.i(TAG, "rules updated v$before -> v${accepted.version}")
-            } else {
-                Log.i(TAG, "rules download not newer or invalid; keeping v$before")
-            }
-            Result.success()
         } catch (e: IOException) {
             Log.w(TAG, "rules download failed; keeping v$before", e)
-            Result.retry()
+            retry = true
         }
+
+        val blockBefore = repo.blocklistVersion()
+        try {
+            val text = download(BLOCKLIST_URL, MAX_BLOCKLIST_BYTES, "blocklist")
+            val accepted = text?.let(repo::offerBlocklist)
+            when {
+                text == null -> Log.i(TAG, "keeping blocklist v$blockBefore")
+                accepted != null -> Log.i(
+                    TAG,
+                    "blocklist updated v$blockBefore -> v${accepted.version} " +
+                        "(${accepted.blockDomains.size} domains, merged ${repo.current()?.blockDomains?.size})",
+                )
+                else -> Log.i(TAG, "blocklist download not newer or invalid; keeping v$blockBefore")
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "blocklist download failed; keeping v$blockBefore", e)
+            retry = true
+        }
+
+        if (retry) Result.retry() else Result.success()
     }
+
+    /** Body text, or null on HTTP error / oversize (wait for the next daily run). Throws on network failure. */
+    private fun download(url: String, maxBytes: Long, label: String): String? =
+        http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                Log.w(TAG, "$label download http ${resp.code}")
+                return null
+            }
+            val source = resp.body.source()
+            source.request(maxBytes + 1)
+            if (source.buffer.size > maxBytes) {
+                Log.w(TAG, "$label download too large")
+                return null
+            }
+            source.buffer.readUtf8()
+        }
 
     companion object {
         private const val TAG = "MsgGuard"
         const val RULES_URL = "https://raw.githubusercontent.com/bryan9411/msgGuard/main/rules/rules.json"
-        private const val MAX_BYTES = 1L shl 20
+        const val BLOCKLIST_URL = "https://raw.githubusercontent.com/bryan9411/msgGuard/main/rules/blocklist-165.json"
+        private const val MAX_RULES_BYTES = 1L shl 20
+        private const val MAX_BLOCKLIST_BYTES = 8L shl 20
         private const val PERIODIC_NAME = "rule-update"
         private const val ONCE_NAME = "rule-update-now"
 
-        private val http = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
+        private val http = OkHttpClient.Builder().callTimeout(120, TimeUnit.SECONDS).build()
 
         private val networkConstraint = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

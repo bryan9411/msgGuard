@@ -29,7 +29,7 @@ fun prefilter(msg: IncomingMessage, rules: RuleSet): PrefilterResult {
     for (host in hosts) {
         if (DomainUtils.isAllowlisted(host, rules.allowDomains)) continue
         allAllowlisted = false
-        if (rules.blockDomains.any { DomainUtils.isUnder(host, it) }) {
+        if (isBlocked(host, rules.blockDomainSet)) {
             matched += "${RuleType.BLOCK_DOMAIN}:$host"
         }
         if (DomainUtils.isLookalike(host, rules.allowDomains) || DomainUtils.isPunycode(host)) {
@@ -54,4 +54,16 @@ fun prefilter(msg: IncomingMessage, rules: RuleSet): PrefilterResult {
         matchedRules = matched.toList(),
         allUrlsAllowlisted = allAllowlisted,
     )
+}
+
+/** True when [host] or any of its parent domains is in [blocked]. */
+private fun isBlocked(host: String, blocked: Set<String>): Boolean {
+    var h = host.lowercase().trimEnd('.')
+    while (h.isNotEmpty()) {
+        if (h in blocked) return true
+        val dot = h.indexOf('.')
+        if (dot < 0) return false
+        h = h.substring(dot + 1)
+    }
+    return false
 }

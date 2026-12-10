@@ -15,6 +15,11 @@ data class RuleSet(
     val keywords: List<String> = emptyList(),
     val updatedAt: String = "",
 ) {
+    /** Normalised [blockDomains] for O(labels) lookup; not serialized (delegated property). */
+    val blockDomainSet: Set<String> by lazy {
+        blockDomains.mapTo(HashSet(blockDomains.size * 2)) { it.lowercase().trimEnd('.') }
+    }
+
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 

@@ -6,7 +6,7 @@ import android.content.Intent
 import com.msgguard.update.RuleUpdateWorker
 
 /**
- * Debug-only: force one rules.json download now.
+ * Debug-only: force one rules.json + blocklist-165.json download now.
  * adb shell am broadcast -n com.msgguard/.debug.DebugRuleUpdateReceiver
  */
 class DebugRuleUpdateReceiver : BroadcastReceiver() {
