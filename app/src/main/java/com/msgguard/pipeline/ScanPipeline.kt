@@ -1,17 +1,24 @@
 package com.msgguard.pipeline
 
 import com.msgguard.ai.AiClient
+import com.msgguard.model.AlertRecord
 import com.msgguard.model.IncomingMessage
 import com.msgguard.model.PrefilterResult
 import com.msgguard.model.Verdict
 import com.msgguard.model.VerdictLevel
 import com.msgguard.model.VerdictSource
+import com.msgguard.rules.DomainUtils
 import com.msgguard.rules.RuleReason
 import com.msgguard.rules.RuleType
 
 /** Shows the scam warning for a verdict. Returns false when it could not be shown. */
 fun interface Notifier {
     fun show(msg: IncomingMessage, verdict: Verdict): Boolean
+}
+
+/** Saves a shown warning (e.g. to [com.msgguard.alerts.AlertStore]). */
+fun interface AlertRecorder {
+    fun record(alert: AlertRecord)
 }
 
 /**
@@ -21,6 +28,7 @@ fun interface Notifier {
 class ScanPipeline(
     private val ai: AiClient,
     private val notifier: Notifier,
+    private val recorder: AlertRecorder = AlertRecorder {},
 ) {
     /** Returns the verdict that was shown, or null when no warning was shown. */
     suspend fun process(msg: IncomingMessage, prefilter: PrefilterResult): Verdict? {
@@ -36,6 +44,18 @@ class ScanPipeline(
         )
         if (verdict.level == VerdictLevel.SAFE) return null
 
-        return if (notifier.show(msg, verdict)) verdict else null
+        if (!notifier.show(msg, verdict)) return null
+        recorder.record(toAlert(msg, verdict))
+        return verdict
     }
+
+    /** No message text: only app, time, verdict and the first URL's registrable domain. */
+    private fun toAlert(msg: IncomingMessage, verdict: Verdict) = AlertRecord(
+        id = msg.hash.take(15).toLongOrNull(16) ?: msg.hash.hashCode().toLong(),
+        sourceApp = msg.sourcePackage,
+        time = msg.postedAt,
+        level = verdict.level,
+        reason = verdict.reason,
+        domain = msg.urls.firstNotNullOfOrNull(DomainUtils::host)?.let(DomainUtils::registrableDomain),
+    )
 }

@@ -1,5 +1,7 @@
 package com.msgguard.model
 
+import kotlinx.serialization.Serializable
+
 /** A notification captured from an allowlisted app. Kept in memory only; never persisted. */
 data class IncomingMessage(
     val sourcePackage: String,
@@ -29,6 +31,7 @@ data class Verdict(
 )
 
 /** Stored on device for today only. Never contains message text. */
+@Serializable
 data class AlertRecord(
     val id: Long,
     val sourceApp: String,

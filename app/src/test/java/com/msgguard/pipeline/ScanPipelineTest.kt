@@ -1,6 +1,7 @@
 package com.msgguard.pipeline
 
 import com.msgguard.ai.AiClient
+import com.msgguard.model.AlertRecord
 import com.msgguard.model.IncomingMessage
 import com.msgguard.model.PrefilterResult
 import com.msgguard.model.Verdict
@@ -116,5 +117,22 @@ class ScanPipelineTest {
         assertEquals(1, ai.calls)
         assertEquals(listOf(aiScam), notifier.shown)
         assertEquals(aiScam, result)
+    }
+
+    @Test
+    fun shownWarning_isRecordedWithoutText_skippedOnesAreNot() {
+        val recorded = mutableListOf<AlertRecord>()
+        val notifier = FakeNotifier()
+        runBlocking {
+            ScanPipeline(FakeAi(aiScam), notifier) { recorded += it }.process(msg, flagged)
+            ScanPipeline(FakeAi(Verdict(VerdictLevel.SAFE, "ok", VerdictSource.AI)), notifier) { recorded += it }
+                .process(msg, flagged)
+        }
+        val alert = recorded.single()
+        assertEquals(msg.sourcePackage, alert.sourceApp)
+        assertEquals(msg.postedAt, alert.time)
+        assertEquals(VerdictLevel.SCAM, alert.level)
+        assertEquals(aiScam.reason, alert.reason)
+        assertEquals("post-tw.top", alert.domain)
     }
 }

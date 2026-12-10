@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.msgguard.BuildConfig
 import com.msgguard.ai.AiClient
+import com.msgguard.alerts.AlertStore
 import com.msgguard.ai.OpenAiClient
 import com.msgguard.model.IncomingMessage
 import com.msgguard.model.PrefilterResult
@@ -65,8 +66,22 @@ object MessageHandler {
         }
     }
 
+    @Volatile
+    private var alertStore: AlertStore? = null
+
+    /** Process-wide store of today's warnings (read by the home screen). */
+    fun alertStore(context: Context): AlertStore =
+        alertStore ?: synchronized(this) {
+            alertStore ?: AlertStore(java.io.File(context.applicationContext.filesDir, AlertStore.FILE_NAME))
+                .also { alertStore = it }
+        }
+
     private fun pipeline(context: Context): ScanPipeline =
-        pipeline ?: ScanPipeline(LoggingAiClient(aiClient()), AndroidNotifier(context)).also { pipeline = it }
+        pipeline ?: ScanPipeline(
+            LoggingAiClient(aiClient()),
+            AndroidNotifier(context),
+            alertStore(context)::add,
+        ).also { pipeline = it }
 
     private fun aiClient(): AiClient {
         val key = BuildConfig.OPENAI_API_KEY
