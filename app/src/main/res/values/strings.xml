@@ -39,4 +39,14 @@
     <string name="home_level_safe">安全</string>
     <string name="home_domain">網址：%1$s</string>
     <string name="bubble_desc_count">今天有 %1$d 則警示</string>
+    <string name="menu_open_app">打開防詐小幫手</string>
+    <string name="menu_api_key">設定 AI 金鑰</string>
+    <string name="key_title">AI 金鑰</string>
+    <string name="key_status_set">目前已設定：%1$s</string>
+    <string name="key_status_none">尚未設定，目前只用內建規則判斷。</string>
+    <string name="key_field_label">貼上金鑰（sk- 開頭）</string>
+    <string name="key_paste">從剪貼簿貼上</string>
+    <string name="key_save">儲存</string>
+    <string name="key_clear">清除金鑰</string>
+    <string name="key_invalid">格式不對，請確認是完整的 sk- 開頭金鑰</string>
 </resources>

@@ -98,7 +98,7 @@ class BubbleService : Service() {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         val view = BubbleView(
             context = this,
-            onTap = ::openApp,
+            onTap = ::openMenu,
             onMoved = { x, y -> prefs.edit().putInt(KEY_X, x).putInt(KEY_Y, y).apply() },
         )
         // First run: right edge, a third of the way down.
@@ -119,12 +119,9 @@ class BubbleService : Service() {
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(protecting))
     }
 
-    private fun openApp() {
+    private fun openMenu() {
         // Holding SYSTEM_ALERT_WINDOW exempts this from background activity-start limits.
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
-        )
+        startActivity(Intent(this, BubbleMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun goForeground(protecting: Boolean) {

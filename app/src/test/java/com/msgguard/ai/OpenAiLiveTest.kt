@@ -1,6 +1,5 @@
 package com.msgguard.ai
 
-import com.msgguard.BuildConfig
 import com.msgguard.model.IncomingMessage
 import com.msgguard.model.RuleSet
 import com.msgguard.model.VerdictLevel
@@ -20,10 +19,11 @@ class OpenAiLiveTest {
     @Test
     fun liveVerdictAccuracyAndLatency() {
         assumeTrue("set -PliveAi to run", System.getProperty("liveAi") == "true")
-        assumeTrue("OPENAI_API_KEY missing", BuildConfig.OPENAI_API_KEY.isNotBlank())
+        val key = System.getProperty("openAiKey").orEmpty()
+        assumeTrue("OPENAI_API_KEY missing", key.isNotBlank())
 
         val model = System.getProperty("aiModel") ?: OpenAiClient.DEFAULT_MODEL
-        val client = OpenAiClient(BuildConfig.OPENAI_API_KEY, model)
+        val client = OpenAiClient(key, model)
 
         val rules = RuleSet.parse(File("src/main/assets/rules.json").readText())!!
         val samples = LIVE_AI_SAMPLES

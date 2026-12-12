@@ -18,13 +18,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-
-        val localProps = Properties().apply {
-            val f = rootProject.file("local.properties")
-            if (f.exists()) f.inputStream().use { load(it) }
-        }
-        val openAiKey = localProps.getProperty("OPENAI_API_KEY", "")
-        buildConfigField("String", "OPENAI_API_KEY", "\"$openAiKey\"")
     }
 
     // Release signing comes from gitignored keystore.properties; without it, release stays unsigned.
@@ -61,6 +54,14 @@ android {
         unitTests.all {
             // Live OpenAI test runs only with -PliveAi; optional -PaiModel=<id> to compare models.
             it.systemProperty("liveAi", project.hasProperty("liveAi").toString())
+            // The key is never compiled into the APK; the live test reads it from local.properties here.
+            if (project.hasProperty("liveAi")) {
+                val localProps = Properties().apply {
+                    val f = rootProject.file("local.properties")
+                    if (f.exists()) f.inputStream().use { load(it) }
+                }
+                it.systemProperty("openAiKey", localProps.getProperty("OPENAI_API_KEY", ""))
+            }
             project.findProperty("aiModel")?.let { m -> it.systemProperty("aiModel", m.toString()) }
             it.testLogging { showStandardStreams = true }
         }

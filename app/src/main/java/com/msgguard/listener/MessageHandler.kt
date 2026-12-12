@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.SystemClock
 import android.util.Log
-import com.msgguard.BuildConfig
 import com.msgguard.ai.AiClient
+import com.msgguard.ai.ApiKeyStore
 import com.msgguard.alerts.AlertStore
-import com.msgguard.ai.OpenAiClient
+import com.msgguard.ai.KeyedAiClient
 import com.msgguard.model.IncomingMessage
 import com.msgguard.model.PrefilterResult
 import com.msgguard.model.RuleSet
@@ -76,21 +76,10 @@ object MessageHandler {
 
     private fun pipeline(context: Context): ScanPipeline =
         pipeline ?: ScanPipeline(
-            LoggingAiClient(aiClient()),
+            LoggingAiClient(KeyedAiClient({ ApiKeyStore.get(context.applicationContext) })),
             AndroidNotifier(context),
             alertStore(context)::add,
         ).also { pipeline = it }
-
-    private fun aiClient(): AiClient {
-        val key = BuildConfig.OPENAI_API_KEY
-        if (key.isBlank()) {
-            Log.w(TAG, "OPENAI_API_KEY missing: using rule verdicts only")
-            return object : AiClient {
-                override suspend fun judge(msg: IncomingMessage, prefilter: PrefilterResult): Verdict? = null
-            }
-        }
-        return OpenAiClient(apiKey = key)
-    }
 
     /** Logs every AI call (never the message text) so "normal SMS -> 0 AI calls" can be checked in logcat. */
     private class LoggingAiClient(private val delegate: AiClient) : AiClient {
