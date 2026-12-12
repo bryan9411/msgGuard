@@ -23,7 +23,9 @@ class MessageListenerService : NotificationListenerService() {
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
         val extracted = NotificationTextExtractor.extract(sbn.notification)
-        MessageHandler.handle(this, sbn.packageName, extracted.title, extracted.text, sbn.postTime)
+        MessageHandler.handle(
+            this, sbn.packageName, extracted.title, extracted.text, sbn.postTime, sbn.notification.contentIntent,
+        )
     }
 
     companion object {

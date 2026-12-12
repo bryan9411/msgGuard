@@ -16,6 +16,9 @@ object AppAllowlist {
         "com.yahoo.mobile.client.android.mail" to "Yahoo 信箱",
     )
 
+    /** Names for display, each once. */
+    val displayNames: List<String> = apps.values.distinct()
+
     fun isAllowed(packageName: String): Boolean = packageName in apps
 
     fun displayName(packageName: String): String = apps[packageName] ?: packageName

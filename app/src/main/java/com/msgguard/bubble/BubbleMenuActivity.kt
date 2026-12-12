@@ -7,18 +7,17 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,19 +36,26 @@ import com.msgguard.MainActivity
 import com.msgguard.R
 import com.msgguard.ai.ApiKey
 import com.msgguard.ai.ApiKeyStore
-
-private val BodySize = 20.sp
-private val TitleSize = 24.sp
+import com.msgguard.ui.BodySize
+import com.msgguard.ui.MsgGuardTheme
+import com.msgguard.ui.PrimaryButton
+import com.msgguard.ui.SecondaryButton
+import com.msgguard.ui.TitleSize
 
 /** Small menu shown when the bubble is tapped: open the app, or paste the OpenAI key. */
 class BubbleMenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MsgGuardTheme {
                 var editingKey by remember { mutableStateOf(false) }
                 Dialog(onDismissRequest = ::finish) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ) {
                         Column(
                             Modifier.padding(20.dp).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -62,14 +68,20 @@ class BubbleMenuActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        BubbleService.menuOpen.value = true
+    }
+
+    override fun onStop() {
+        BubbleService.menuOpen.value = false
+        super.onStop()
+    }
+
     @Composable
     private fun Menu(onKey: () -> Unit) {
-        Button(onClick = ::openApp, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_open_app), fontSize = BodySize)
-        }
-        OutlinedButton(onClick = onKey, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_api_key), fontSize = BodySize)
-        }
+        PrimaryButton(stringResource(R.string.menu_open_app), ::openApp)
+        SecondaryButton(stringResource(R.string.menu_api_key), onKey)
     }
 
     @Composable
@@ -93,19 +105,16 @@ class BubbleMenuActivity : ComponentActivity() {
             visualTransformation = PasswordVisualTransformation(),
             isError = error,
             supportingText = if (error) {
-                { Text(stringResource(R.string.key_invalid)) }
+                { Text(stringResource(R.string.key_invalid), fontSize = 16.sp, lineHeight = 22.sp) }
             } else {
                 null
             },
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedButton(
-            onClick = { input = readClipboard(context); error = false },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(stringResource(R.string.key_paste), fontSize = BodySize)
-        }
-        Button(
+        SecondaryButton(stringResource(R.string.key_paste), { input = readClipboard(context); error = false })
+        PrimaryButton(
+            text = stringResource(R.string.key_save),
             onClick = {
                 val key = ApiKey.normalize(input)
                 if (key == null) {
@@ -116,17 +125,9 @@ class BubbleMenuActivity : ComponentActivity() {
                     onDone()
                 }
             },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(stringResource(R.string.key_save), fontSize = BodySize)
-        }
+        )
         if (saved != null) {
-            OutlinedButton(
-                onClick = { ApiKeyStore.clear(context); saved = null },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                Text(stringResource(R.string.key_clear), fontSize = BodySize)
-            }
+            SecondaryButton(stringResource(R.string.key_clear), { ApiKeyStore.clear(context); saved = null })
         }
     }
 

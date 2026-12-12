@@ -46,6 +46,7 @@ object WarningNotifier {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setAllowSystemGeneratedContextualActions(false)
         val notification = builder
             .setSmallIcon(R.drawable.ic_stat_warning)
+            .setColor(context.getColor(R.color.alarm))
             .setContentTitle(TITLE)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))

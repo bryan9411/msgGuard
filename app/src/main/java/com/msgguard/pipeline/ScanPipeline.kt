@@ -51,11 +51,16 @@ class ScanPipeline(
 
     /** No message text: only app, time, verdict and the first URL's registrable domain. */
     private fun toAlert(msg: IncomingMessage, verdict: Verdict) = AlertRecord(
-        id = msg.hash.take(15).toLongOrNull(16) ?: msg.hash.hashCode().toLong(),
+        id = alertId(msg.hash),
         sourceApp = msg.sourcePackage,
         time = msg.postedAt,
         level = verdict.level,
         reason = verdict.reason,
         domain = msg.urls.firstNotNullOfOrNull(DomainUtils::host)?.let(DomainUtils::registrableDomain),
     )
+
+    companion object {
+        /** Id of the [AlertRecord] made from the message with this [hash]. */
+        fun alertId(hash: String): Long = hash.take(15).toLongOrNull(16) ?: hash.hashCode().toLong()
+    }
 }

@@ -56,6 +56,17 @@ class AlertStoreTest {
     }
 
     @Test
+    fun acknowledge_marksOnlyThatRecord_andPersists() {
+        val store = store()
+        store.add(record(1, at(10, 8)))
+        store.add(record(2, at(10, 9)))
+        store.acknowledge(1)
+
+        assertEquals(listOf(true, false), store.alerts.value.map { it.acknowledged })
+        assertEquals(listOf(true, false), store().today().map { it.acknowledged })
+    }
+
+    @Test
     fun nextDay_listIsEmpty_andFileCleared() {
         val store = store()
         store.add(record(1, at(10, 23, 59)))

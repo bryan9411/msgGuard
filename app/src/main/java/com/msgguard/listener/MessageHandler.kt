@@ -1,5 +1,6 @@
 package com.msgguard.listener
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.SystemClock
@@ -39,7 +40,15 @@ object MessageHandler {
     @Volatile
     private var pipeline: ScanPipeline? = null
 
-    fun handle(context: Context, sourcePackage: String, title: String, text: String, postedAt: Long) {
+    /** [open] is the notification's tap action, kept so a warning can lead back to its message. */
+    fun handle(
+        context: Context,
+        sourcePackage: String,
+        title: String,
+        text: String,
+        postedAt: Long,
+        open: PendingIntent? = null,
+    ) {
         if (sourcePackage == context.packageName) return
         if (!AppAllowlist.isAllowed(sourcePackage)) return
         if (text.isBlank()) return
@@ -59,6 +68,7 @@ object MessageHandler {
             val ruleSet = loadRules(appContext) ?: return@launch
             val result = prefilter(message, ruleSet)
             log(appContext, message, result.matchedRules)
+            if (result.flagged && open != null) MessageLinks.remember(ScanPipeline.alertId(message.hash), open)
             val shown = pipeline(appContext).process(message, result)
             if (shown != null) Log.i(TAG, "warning shown level=${shown.level} source=${shown.source}")
         }

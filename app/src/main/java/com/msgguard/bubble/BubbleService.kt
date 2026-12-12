@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
+import android.view.View
 import com.msgguard.MainActivity
 import com.msgguard.R
 import com.msgguard.listener.MessageHandler
@@ -25,13 +26,14 @@ import com.msgguard.ui.PermissionStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
  * Foreground service that keeps the bubble on screen and the "protection on" notification posted.
  * Watches the notification-listener setting so the bubble turns grey as soon as access is revoked,
- * and today's alerts so the badge count follows new warnings and resets on a new day.
+ * and today's alerts so it turns red with a count until every warning is acknowledged.
  */
 class BubbleService : Service() {
     private var bubble: BubbleView? = null
@@ -110,7 +112,8 @@ class BubbleService : Service() {
         bubble = view
         val store = MessageHandler.alertStore(this)
         store.today()
-        scope.launch { store.alerts.collect { view.alertCount = it.size } }
+        scope.launch { menuOpen.collect { view.visibility = if (it) View.GONE else View.VISIBLE } }
+        scope.launch { store.alerts.collect { view.alertCount = it.count { alert -> !alert.acknowledged } } }
     }
 
     private fun refreshStatus() {
@@ -142,6 +145,7 @@ class BubbleService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_shield)
+            .setColor(getColor(R.color.launcher_background))
             .setContentTitle(getString(if (protecting) R.string.protection_on_title else R.string.protection_off_title))
             .setContentText(getString(if (protecting) R.string.protection_on_text else R.string.protection_off_text))
             .setContentIntent(openApp)
@@ -159,6 +163,9 @@ class BubbleService : Service() {
     }
 
     companion object {
+        /** The bubble floats above its own menu, so it hides while the menu is open. */
+        val menuOpen = MutableStateFlow(false)
+
         private const val TAG = "MsgGuard"
         private const val CHANNEL_ID = "protection_status"
         private const val NOTIFICATION_ID = 1

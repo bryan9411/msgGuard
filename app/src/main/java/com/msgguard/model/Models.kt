@@ -39,4 +39,6 @@ data class AlertRecord(
     val level: VerdictLevel,
     val reason: String,
     val domain: String?,
+    /** The user pressed "got it"; until then the bubble stays red. */
+    val acknowledged: Boolean = false,
 )

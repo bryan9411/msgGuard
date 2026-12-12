@@ -49,6 +49,13 @@ class AlertStore(
         _alerts.value = updated
     }
 
+    /** Marks one alert as handled. */
+    fun acknowledge(id: Long) = synchronized(lock) {
+        val updated = load().filter(::isToday).map { if (it.id == id) it.copy(acknowledged = true) else it }
+        save(updated)
+        _alerts.value = updated
+    }
+
     private fun isToday(record: AlertRecord): Boolean = dayOf(record.time) == dayOf(clock())
 
     private fun dayOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
