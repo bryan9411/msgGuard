@@ -41,12 +41,9 @@ object WarningNotifier {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        @Suppress("DEPRECATION")
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
-        } else {
-            Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH)
-        }
+        val builder = Notification.Builder(context, CHANNEL_ID)
+        // The reason may name the scam domain; without this Android adds an "Open link" button for it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setAllowSystemGeneratedContextualActions(false)
         val notification = builder
             .setSmallIcon(R.drawable.ic_stat_warning)
             .setContentTitle(TITLE)
